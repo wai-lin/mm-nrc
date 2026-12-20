@@ -27,39 +27,61 @@ States has `NAY PYI TAW` as `9*` which is not needed in NRC. You may use it as y
 
 When using the library as NRC input, you also need to include NayPyiTaw townships as Mandalay townships.
 
-There are two `OUKAMA` data in this json data. You can filter out the one you need when getting the township values. Otherwise there will be two `OUKAMA` in your application.
+#### Duplicate township `short` names
+
+Township `short` names (e.g. `KAKANA`) are **not unique**. The same `short` is shared by townships in different states, and sometimes by several townships in the same state. If you render townships in a `<select>` (e.g. an NRC input), you will see duplicate options unless you opt out of them.
+
+- **Across states**: harmless when you list townships per state (`getNrcTownshipsByStateId`), since the NRC state number + short name stays unambiguous.
+- **Within one state**: these need handling. Currently affected (`stateCode` - `short`: townships):
+  - `7` - `AHPHANA`: OKPO, OKPHAT
+  - `7` - `KAKANA`: KYAUKKYI, KUAUKKONE
+  - `11` - `BATHATA`: BUTHIDAUNG, MAUNG TAW
+  - `12` - `OUKAMA`: NORTH OKKALAPA, SHWE PAUK KAN
+  - `13` - `MAKHANA`, `MAMANA`, `MASATA`, `MAYANA`, `PALATA` (and `-`, which is a placeholder, not a real short name)
+
+Example of two townships sharing `short` (`KAKANA`):
 
 ```json
-{
-  "id": "KZFQuHHRo7fanPlq",
-  "code": "SHWEPAUKKAN",
-  "short": {
-    "en": "OUKAMA",
-    "mm": "ဥကမ"
+[
+  {
+    "id": "kNzKQzngDxzc_g4n",
+    "code": "KONGYAN",
+    "short": { "en": "KAKANA", "mm": "ကကန" },
+    "name": { "en": "KON GYAN", "mm": "ကွမ်းယန်" },
+    "stateId": "DZ1kOrvrt-7LntG4",
+    "stateCode": "13"
   },
-  "name": {
-    "en": "SHWE PAUK KAN",
-    "mm": "ရွှေပေါက်ကံ"
-  },
-  "stateId": "Zvxm3m8cAwCeDgz1",
-  "stateCode": "12"
-}
+  {
+    "id": "TlduR30XkXtXbhfo",
+    "code": "KYAUKKYI",
+    "short": { "en": "KAKANA", "mm": "ကကန" },
+    "name": { "en": "KYAUK KYI", "mm": "ကျောက်ကြီး" },
+    "stateId": "zBMPM_jGuwbus35I",
+    "stateCode": "7"
+  }
+]
+```
 
-{
-  "id": "oAIpEryyl6pOobUS",
-  "code": "NORTHOKKALAPA",
-  "short": {
-    "en": "OUKAMA",
-    "mm": "ဥကမ"
-  },
-  "name": {
-    "en": "NORTH OKKALAPA",
-    "mm": "မြောက်ဥက္ကလာ"
-  },
-  "stateId": "Zvxm3m8cAwCeDgz1",
-  "stateCode": "12"
+##### How to opt out of duplicates
+
+Keep only the first township for each `short.en` within a state:
+
+```ts
+import { getNrcTownshipsByStateId } from "mm-nrc";
+
+function getUniqueTownships(stateId: string) {
+  const seen = new Set<string>();
+  return getNrcTownshipsByStateId(stateId).filter(({ short }) => {
+    if (seen.has(short.en)) return false;
+    seen.add(short.en);
+    return true;
+  });
 }
 ```
+
+Or, to keep every township but make options distinguishable, use `id` as the option key/value and show the township name next to the short name, e.g. `KAKANA - KYAUK KYI`.
+
+Note that deduplicating hides some townships from the list; if you must support every township, prefer the second approach.
 
 ##### Functions
 
